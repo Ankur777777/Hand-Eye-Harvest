@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Ninja - Eye & Hand Tracking</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- MediaPipe Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <!-- WebGazer Library -->
+    <script src="https://cdn.jsdelivr.net/npm/webgazer/dist/webgazer.js"></script>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        <div id="ui-layer">
+            <div id="gaze-cursor"></div>
+            
+            <div id="score-board">
+                <div>SCORE: <span id="score">0</span></div>
+                <div>BEST: <span id="best-score">0</span></div>
+            </div>
+
+            <div id="mode-indicator">
+                <span id="mode-icon">🖐️</span>
+                <span id="mode-text">Hand Mode</span>
+            </div>
+
+            <button id="settings-btn" title="Settings">⚙️</button>
+
+            <!-- Screens -->
+            <div id="start-screen" class="screen active">
+                <h1>FRUIT NINJA</h1>
+                <p>Eye & Hand Tracking Edition</p>
+                <div class="loading-msg">Initializing Trackers...</div>
+                <button id="start-btn" class="gesture-btn">
+                    START GAME
+                    <div class="dwell-progress"></div>
+                </button>
+            </div>
+
+            <div id="mode-selection-screen" class="screen">
+                <h2>SELECT CONTROL MODE</h2>
+                <div class="mode-buttons">
+                    <button class="gesture-btn mode-select-btn" data-mode="hand">
+                        <span class="btn-icon">🖐️</span>
+                        <span class="btn-title">HAND ONLY</span>
+                        <span class="btn-desc">Slice with your hands</span>
+                        <div class="dwell-progress"></div>
+                    </button>
+                    <button class="gesture-btn mode-select-btn" data-mode="eye">
+                        <span class="btn-icon">👁️</span>
+                        <span class="btn-title">EYE ONLY</span>
+                        <span class="btn-desc">Slice with your gaze</span>
+                        <div class="dwell-progress"></div>
+                    </button>
+                    <button class="gesture-btn mode-select-btn" data-mode="hybrid">
+                        <span class="btn-icon">🌓</span>
+                        <span class="btn-title">HYBRID</span>
+                        <span class="btn-desc">Eye to aim, Hand to slice</span>
+                        <div class="dwell-progress"></div>
+                    </button>
+                </div>
+            </div>
+
+            <div id="calibration-screen" class="screen">
+                <h2>EYE CALIBRATION</h2>
+                <p>Focus your eyes on the red points until they turn green</p>
+                <div class="calibration-progress">Point <span id="calibration-current">1</span> / 9</div>
+                <div id="calibration-grid">
+                    <div class="calibration-point" id="pt1"></div>
+                    <div class="calibration-point" id="pt2"></div>
+                    <div class="calibration-point" id="pt3"></div>
+                    <div class="calibration-point" id="pt4"></div>
+                    <div class="calibration-point" id="pt5"></div>
+                    <div class="calibration-point" id="pt6"></div>
+                    <div class="calibration-point" id="pt7"></div>
+                    <div class="calibration-point" id="pt8"></div>
+                    <div class="calibration-point" id="pt9"></div>
+                </div>
+                <button id="skip-calibration-btn" class="gesture-btn secondary-btn">
+                    SKIP CALIBRATION
+                    <div class="dwell-progress"></div>
+                </button>
+            </div>
+
+            <div id="game-over-screen" class="screen">
+                <h1 style="color: #ff3333;">GAME OVER</h1>
+                <h2>FINAL SCORE: <span id="final-score">0</span></h2>
+                <div class="mode-buttons">
+                    <button id="restart-btn" class="gesture-btn">
+                        PLAY AGAIN
+                        <div class="dwell-progress"></div>
+                    </button>
+                    <button id="change-mode-btn" class="gesture-btn secondary-btn">
+                        CHANGE MODE
+                        <div class="dwell-progress"></div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Settings Panel -->
+            <div id="settings-panel">
+                <h2>SETTINGS</h2>
+                
+                <div class="setting-group">
+                    <label>Eye Sensitivity</label>
+                    <div class="slider-container">
+                        <span>Low</span>
+                        <input type="range" id="eye-sensitivity" min="1" max="10" value="5">
+                        <span>High</span>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label>Hand Sensitivity</label>
+                    <div class="slider-container">
+                        <span>Low</span>
+                        <input type="range" id="hand-sensitivity" min="1" max="10" value="5">
+                        <span>High</span>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label>Eye Smoothness</label>
+                    <div class="slider-container">
+                        <span>Responsive</span>
+                        <input type="range" id="eye-smoothness" min="1" max="10" value="7">
+                        <span>Smooth</span>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label>Eye Deadzone</label>
+                    <div class="slider-container">
+                        <span>None</span>
+                        <input type="range" id="eye-deadzone" min="0" max="20" value="5">
+                        <span>Large</span>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label>Dwell Time (Select)</label>
+                    <div class="slider-container">
+                        <span>0.5s</span>
+                        <input type="range" id="dwell-time" min="5" max="30" value="20">
+                        <span>3s</span>
+                    </div>
+                </div>
+
+                <button id="recalibrate-btn" class="gesture-btn secondary-btn" style="width: 100%; font-size: 18px;">
+                    RECALIBRATE EYES
+                    <div class="dwell-progress"></div>
+                </button>
+
+                <button id="close-settings-btn" class="gesture-btn" style="width: 100%; font-size: 18px; margin-top: 20px;">
+                    CLOSE
+                    <div class="dwell-progress"></div>
+                </button>
+            </div>
+        </div>
+
+        <video id="webcam" style="display: none;" autoplay playsinline></video>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>

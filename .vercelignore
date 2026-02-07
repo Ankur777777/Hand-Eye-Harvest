@@ -1,0 +1,11 @@
+# Exclude heavy model files
+*.task
+
+# Exclude native python implementation
+fruit_ninja_native.py
+Launcher.command
+
+# Exclude system files
+.DS_Store
+.git
+.gemini
